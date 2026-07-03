@@ -1277,6 +1277,24 @@ template <typename element_at> struct hash_gt {
     std::size_t operator()(element_at const& element) const noexcept { return std::hash<element_at>{}(element); }
 };
 
+// On libstdc++ and libc++, std::hash<uint64_t> is the identity function,
+// which causes catastrophic linear-probe clustering for sequential/sparse
+// integer keys. SplitMix64 mixes the bits so every key gets a distinct
+// bucket regardless of insertion order.
+template <> struct hash_gt<std::uint64_t> {
+    std::size_t operator()(std::uint64_t x) const noexcept {
+        x = (x ^ (x >> 30u)) * UINT64_C(0xbf58476d1ce4e5b9);
+        x = (x ^ (x >> 27u)) * UINT64_C(0x94d049bb133111eb);
+        return static_cast<std::size_t>(x ^ (x >> 31u));
+    }
+};
+
+template <> struct hash_gt<std::int64_t> {
+    std::size_t operator()(std::int64_t x) const noexcept {
+        return hash_gt<std::uint64_t>{}(static_cast<std::uint64_t>(x));
+    }
+};
+
 template <> struct hash_gt<uint40_t> {
     std::size_t operator()(uint40_t const& element) const noexcept { return std::hash<std::size_t>{}(element); }
 };

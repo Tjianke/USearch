@@ -361,6 +361,10 @@ pub mod ffi {
         expansion_add: usize,
         expansion_search: usize,
         multi: bool,
+        /// When false, skips building the key-to-slot lookup table.
+        /// Disables get/remove/contains/rename but avoids O(N) rehash cost
+        /// on add() and view() for large indexes with sequential integer keys.
+        enable_key_lookups: bool,
     }
 
     /// Metadata read from a serialized index header without loading the full index.
@@ -692,6 +696,7 @@ impl Default for ffi::IndexOptions {
             expansion_add: 0,
             expansion_search: 0,
             multi: false,
+            enable_key_lookups: true,
         }
     }
 }
@@ -709,6 +714,7 @@ impl From<ffi::IndexMetadata> for ffi::IndexOptions {
             expansion_add: 0,
             expansion_search: 0,
             multi: meta.multi,
+            enable_key_lookups: true,
         }
     }
 }
@@ -723,6 +729,7 @@ impl Clone for ffi::IndexOptions {
             expansion_add: (self.expansion_add),
             expansion_search: (self.expansion_search),
             multi: (self.multi),
+            enable_key_lookups: (self.enable_key_lookups),
         }
     }
 }
