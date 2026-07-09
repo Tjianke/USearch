@@ -1272,6 +1272,8 @@ class index_dense_gt {
             }
         }
 
+        bool has_deleted_entries = false;
+
         // Load metadata and choose the right metric
         {
             index_dense_head_buffer_t buffer;
@@ -1296,6 +1298,7 @@ class index_dense_gt {
                 return result.failed("Slot type doesn't match, consider rebuilding");
 
             config_.multi = head.multi;
+            has_deleted_entries = head.count_deleted != 0;
             metric_ = metric_t::builtin(head.dimensions, head.kind_metric, head.kind_scalar);
             checked_size_result_t cast_buffer_bytes = checked_mul(new_limits.threads(), metric_.bytes_per_vector());
             if (!cast_buffer_bytes)
@@ -1332,7 +1335,12 @@ class index_dense_gt {
             available_threads.push(i);
         available_threads_ = std::move(available_threads);
 
-        reindex_keys_();
+        // An immutable search-only view does not need either the key-to-slot
+        // lookup table or the free-key ring when the serialized index has no
+        // deleted entries. Skipping reindexing avoids touching every HNSW node
+        // during cold startup.
+        if (config_.enable_key_lookups || has_deleted_entries)
+            reindex_keys_();
         return result;
     }
 

@@ -2232,6 +2232,18 @@ mod tests {
         assert!(results.keys.contains(&42), "key 42 survives save/load");
         assert!(index.view("index.rust.usearch").is_ok());
 
+        let search_only = Index::new(&IndexOptions {
+            dimensions: 5,
+            enable_key_lookups: false,
+            ..Default::default()
+        })
+        .unwrap();
+        assert!(search_only.view("index.rust.usearch").is_ok());
+        assert!(
+            search_only.search(&first, 10).unwrap().keys.contains(&42),
+            "search-only view must return stored keys without reverse lookup"
+        );
+
         // Header-only metadata read recovers the configuration without loading.
         let meta = Index::metadata("index.rust.usearch").unwrap();
         assert_eq!(meta.dimensions, index.dimensions() as u64);
